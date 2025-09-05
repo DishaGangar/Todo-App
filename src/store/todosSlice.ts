@@ -91,8 +91,19 @@ const todosSlice = createSlice({
     editTodo: (state, action: PayloadAction<{ id: number; title: string }>) => {
       const todo = state.items.find((t) => t.id === action.payload.id);
       if (todo) {
-        todo.title = action.payload.title;
-        todo.updated_at = new Date().toISOString();
+        const updatedTodo = {
+          ...todo,
+          title: action.payload.title,
+          updated_at: new Date().toISOString()
+        };
+        const index = state.items.findIndex(t => t.id === action.payload.id);
+        if (index !== -1) {
+          state.items[index] = updatedTodo;
+          updateTodoInFirestore(updatedTodo.id.toString(), {
+            title: updatedTodo.title,
+            updated_at: updatedTodo.updated_at
+          });
+        }
       }
     },
     setFilter: (state, action: PayloadAction<'all' | 'active' | 'done'>) => {

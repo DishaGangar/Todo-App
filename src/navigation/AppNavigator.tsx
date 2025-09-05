@@ -8,7 +8,7 @@ import AddTodoScreen from '../screens/AddTodoScreen';
 
 export type RootStackParamList = {
   Main: undefined;
-  AddTodo: undefined;
+  AddTodo: { todoToEdit?: any } | undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -47,7 +47,7 @@ const AppNavigator = () => {
             ),
           }}
         />
-        <Stack.Screen name="AddTodo" component={AddTodoScreen} options={{ title: 'Add Todo' }} />
+        <Stack.Screen name="AddTodo" component={AddTodoScreen} options={{ title: 'Todo Item' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

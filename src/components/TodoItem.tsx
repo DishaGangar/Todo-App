@@ -1,5 +1,6 @@
 import React, { memo, useMemo, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+// Using text-based icon instead of react-native-vector-icons
 import { Swipeable, RectButton } from 'react-native-gesture-handler';
 import { Todo } from '../store/todosSlice';
 import { formatTime } from '../utils/date';
@@ -8,9 +9,10 @@ type Props = {
   item: Todo;
   onToggle: (id: number) => void;
   onDelete: (id: number) => void;
+  onEdit: (todo: Todo) => void;
 };
 
-const TodoItem: React.FC<Props> = ({ item, onToggle, onDelete }) => {
+const TodoItem: React.FC<Props> = ({ item, onToggle, onDelete, onEdit }) => {
   const swipeRef = useRef<Swipeable | null>(null);
   const subtitle = useMemo(() => {
     const updated = formatTime(item.updated_at);
@@ -54,9 +56,22 @@ const TodoItem: React.FC<Props> = ({ item, onToggle, onDelete }) => {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.trailing} onPress={() => onDelete(item.id)} activeOpacity={0.7} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={styles.delete}>✕</Text>
-        </TouchableOpacity>
+        <View style={styles.actions}>
+          <TouchableOpacity 
+            style={[styles.actionButton, styles.editButton]} 
+            onPress={() => onEdit(item)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text style={styles.editText}>✏️</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.actionButton, styles.deleteButton]} 
+            onPress={() => onDelete(item.id)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text style={styles.deleteText}>×</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </Swipeable>
   );
@@ -65,6 +80,32 @@ const TodoItem: React.FC<Props> = ({ item, onToggle, onDelete }) => {
 export default memo(TodoItem);
 
 const styles = StyleSheet.create({
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
+  },
+  editButton: {
+    backgroundColor: '#e0f2fe',
+  },
+  editText: {
+    fontSize: 18,
+  },
+  deleteText: {
+    fontSize: 24,
+    color: '#ef4444',
+    lineHeight: 24,
+  },
+  deleteButton: {
+    backgroundColor: '#fee2e2',
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

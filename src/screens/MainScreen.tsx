@@ -12,7 +12,8 @@ import {
 import { LayoutAnimation, Animated } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../store';
-import { fetchTodos, toggleTodo, deleteTodo, selectTodos } from '../store/todosSlice';
+import { fetchTodos, toggleTodo, deleteTodo, selectTodos, editTodo } from '../store/todosSlice';
+import { Todo } from '../store/todosSlice';
 import { selectVisibleTodos, selectFilter, selectSort } from '../store/selectors';
 import FilterTabs from '../components/FilterTabs';
 import SortMenu from '../components/SortMenu';
@@ -75,16 +76,32 @@ const MainScreen: React.FC<Props> = ({ navigation }) => {
     });
   }, [toastAnim]);
 
+  const prevItemsRef = useRef(items);
+
   useEffect(() => {
     if (prevCountRef.current === 0 && totalItemsCount > 0) {
       prevCountRef.current = totalItemsCount;
+      prevItemsRef.current = [...items];
       return;
     }
+
     if (totalItemsCount > prevCountRef.current) {
       showOverlay('✓', '#22c55e', 'Item added');
+    } 
+    else if (items.length === prevItemsRef.current.length) {
+      const editedItem = items.find((item, index) => {
+        const prevItem = prevItemsRef.current[index];
+        return prevItem && item.title !== prevItem.title;
+      });
+
+      if (editedItem) {
+        showOverlay('✏️', '#3b82f6', 'Item updated');
+      }
     }
+
     prevCountRef.current = totalItemsCount;
-  }, [totalItemsCount, showOverlay]);
+    prevItemsRef.current = [...items];
+  }, [items, totalItemsCount, showOverlay]);
 
   const totalCount = items.length;
   const completedCount = useMemo(() => items.filter((t) => t.completed).length, [items]);
@@ -98,17 +115,25 @@ const MainScreen: React.FC<Props> = ({ navigation }) => {
         showOverlay('✓', '#22c55e', 'Completed');
       }
     },
-    [dispatch, items, showOverlay]
+    [items, dispatch, showOverlay]
   );
 
   const handleDelete = useCallback(
     (id: number) => {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      showOverlay('✕', '#ef4444', 'Item deleted');
       dispatch(deleteTodo(id));
+      showOverlay('🗑️', '#ef4444', 'Deleted');
     },
     [dispatch, showOverlay]
   );
+
+  const handleEdit = useCallback((todo: Todo) => {
+    navigation.navigate('AddTodo', { todoToEdit: todo });
+  }, [navigation]);
+
+  const handleAdd = useCallback(() => {
+    navigation.navigate('AddTodo' as never);
+  }, [navigation]);
 
   useEffect(() => {
     setPage(1);
@@ -117,9 +142,14 @@ const MainScreen: React.FC<Props> = ({ navigation }) => {
     });
   }, [filter, sort]);
 
-  const renderItem = useCallback(({ item }: any) => (
-    <TodoItem item={item} onToggle={handleToggle} onDelete={handleDelete} />
-  ), [handleToggle, handleDelete]);
+  const renderItem = useCallback(({ item }: { item: Todo }) => (
+    <TodoItem
+      item={item}
+      onToggle={handleToggle}
+      onDelete={handleDelete}
+      onEdit={handleEdit}
+    />
+  ), [handleToggle, handleDelete, handleEdit]);
 
   const keyExtractor = useCallback((item: any) => item.id.toString(), []);
   const ItemSeparator = useMemo(() => () => <View style={{ height: 12 }} />, []);
@@ -213,7 +243,7 @@ const MainScreen: React.FC<Props> = ({ navigation }) => {
 
       <TouchableOpacity
         style={[styles.addButton, { bottom: 24 + insets.bottom }]}
-        onPress={() => navigation.navigate('AddTodo')}
+        onPress={() => navigation.navigate('AddTodo' as never)}
       >
         <Text style={styles.addText}>+</Text>
       </TouchableOpacity>
